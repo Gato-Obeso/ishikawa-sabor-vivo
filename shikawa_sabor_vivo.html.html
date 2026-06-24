@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ishikawa - Sabor Vivo (Espina de pescado)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f4f7fc;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 20, 30, 0.15);
+            padding: 30px 20px 20px 20px;
+            max-width: 1300px;
+            width: 100%;
+            transition: all 0.2s;
+        }
+        h1 {
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.8rem;
+            color: #0b2b3d;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #4a6a7a;
+            font-weight: 400;
+            font-size: 1rem;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e6edf4;
+            padding-bottom: 15px;
+        }
+        .diagram-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-width: 1050px;
+            background: #ffffff;
+            border-radius: 16px;
+        }
+        /* Estilos para los rectángulos clickeables */
+        .cause-rect {
+            cursor: pointer;
+            transition: filter 0.15s, transform 0.15s;
+        }
+        .cause-rect:hover {
+            filter: brightness(1.08) drop-shadow(0 4px 8px rgba(0,0,0,0.12));
+            transform: scale(1.03);
+        }
+        .cause-text {
+            pointer-events: none;
+            user-select: none;
+            font-weight: 500;
+        }
+        .cat-label {
+            font-weight: 600;
+            font-size: 14px;
+            fill: #ffffff;
+            pointer-events: none;
+            user-select: none;
+        }
+        .problem-text {
+            font-weight: 700;
+            font-size: 16px;
+            fill: #ffffff;
+            pointer-events: none;
+            user-select: none;
+        }
+        /* Popup (overlay) */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 25, 35, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+        .popup-overlay.active {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .popup-card {
+            background: #ffffff;
+            border-radius: 20px;
+            max-width: 580px;
+            width: 100%;
+            padding: 30px 35px 35px 35px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+            position: relative;
+            transition: all 0.2s;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .popup-card::-webkit-scrollbar {
+            width: 5px;
+        }
+        .popup-card::-webkit-scrollbar-thumb {
+            background: #b0c8d8;
+            border-radius: 10px;
+        }
+        .popup-close {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 28px;
+            line-height: 1;
+            color: #3a5a6a;
+            cursor: pointer;
+            transition: transform 0.15s, color 0.15s;
+            padding: 0 6px;
+        }
+        .popup-close:hover {
+            color: #c0392b;
+            transform: rotate(90deg);
+        }
+        .popup-title {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #0b2b3d;
+            margin-bottom: 8px;
+            padding-right: 30px;
+        }
+        .popup-category {
+            display: inline-block;
+            background: #e6edf4;
+            color: #1f4a5e;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 3px 14px;
+            border-radius: 30px;
+            margin-bottom: 18px;
+            letter-spacing: 0.3px;
+        }
+        .popup-section {
+            margin-top: 16px;
+        }
+        .popup-section strong {
+            display: block;
+            font-weight: 700;
+            color: #1a4052;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .popup-section p {
+            color: #1d3b4b;
+            font-size: 1rem;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+        }
+        .popup-divider {
+            height: 1px;
+            background: #e2eaf0;
+            margin: 14px 0;
+        }
+        .popup-action {
+            background: #eef7fa;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-top: 12px;
+            border-left: 5px solid #2a7f9e;
+        }
+        .popup-action strong {
+            color: #1a5d75;
+        }
+        .popup-action p {
+            color: #174a5e;
+        }
+        .btn-close-popup {
+            display: inline-block;
+            margin-top: 20px;
+            background: #1f5a72;
+            color: white;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            letter-spacing: 0.3px;
+        }
+        .btn-close-popup:hover {
+            background: #134b61;
+        }
+        .btn-close-popup:active {
+            transform: scale(0.97);
+        }
+        @media (max-width: 700px) {
+            .container {
+                padding: 16px 10px;
+            }
+            .popup-card {
+                padding: 22px 20px 28px 20px;
+            }
+            .popup-title {
+                font-size: 1.4rem;
+            }
+            svg {
+                min-width: 950px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>📊 Diagrama de Ishikawa (Espina de pescado)</h1>
+        <div class="subtitle">Restaurante "Sabor Vivo" · Pérdida de eficiencia operacional y aumento de costos</div>
+
+        <div class="diagram-wrapper">
+            <svg viewBox="0 0 1100 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de Ishikawa espina de pescado">
+                <defs>
+                    <filter id="shadow1" x="-5%" y="-5%" width="115%" height="115%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.12" flood-color="#0a1a26"/>
+                    </filter>
+                    <filter id="shadow2" x="-8%" y="-8%" width="120%" height="120%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="8" flood-opacity="0.15" flood-color="#0a1a26"/>
+                    </filter>
+                    <linearGradient id="gradProblem" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#c0392b"/>
+                        <stop offset="100%" stop-color="#e74c3c"/>
+                    </linearGradient>
+                    <linearGradient id="gradCat" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#1f5a72"/>
+                        <stop offset="100%" stop-color="#2a7f9e"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- ESPINA PRINCIPAL (horizontal) -->
+                <line x1="80" y1="350" x2="820" y2="350" stroke="#1f3a4a" stroke-width="5" stroke-linecap="round"/>
+
+                <!-- CABEZA: Problema central -->
+                <rect x="820" y="305" width="160" height="90" rx="14" fill="url(#gradProblem)" filter="url(#shadow2)"/>
+                <text x="900" y="340" text-anchor="middle" class="problem-text" font-size="15" fill="white">
+                    <tspan x="900" dy="0">Pérdida de eficiencia</tspan>
+                    <tspan x="900" dy="20">operacional y</tspan>
+                    <tspan x="900" dy="20">aumento de costos</tspan>
+                </text>
+                <!-- Flecha en la espina (triángulo) -->
+                <polygon points="825,350 810,340 810,360" fill="#1f3a4a"/>
+
+                <!-- ================================================ -->
+                <!-- CATEGORÍAS Y CAUSAS (estructura de espina)      -->
+                <!-- ================================================ -->
+
+                <!-- 1. MANO DE OBRA (arriba, diagonal izquierda) -->
+                <!-- Línea diagonal desde (200,350) hasta (120,170) -->
+                <line x1="200" y1="350" x2="120" y2="170" stroke="#1f3a4a" stroke-width="3"/>
+                <!-- Etiqueta de categoría en el extremo -->
+                <rect x="60" y="155" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="120" y="177" text-anchor="middle" class="cat-label" font-size="13">Mano de obra</text>
+
+                <!-- Causas (rectángulos sobre la diagonal) -->
+                <!-- Causa 1: Horas extras -->
+                <line x1="185" y1="290" x2="170" y2="290" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="90" y="275" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mano-1"/>
+                <text x="135" y="295" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Horas extras</text>
+
+                <!-- Causa 2: Personal insuficiente -->
+                <line x1="175" y1="240" x2="160" y2="240" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="80" y="225" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mano-2"/>
+                <text x="125" y="245" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Personal insuf.</text>
+
+                <!-- Causa 3: Falta capacitación -->
+                <line x1="165" y1="190" x2="150" y2="190" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="70" y="175" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mano-3"/>
+                <text x="115" y="195" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Falta capacitación</text>
+
+
+                <!-- 2. MATERIAS PRIMAS (arriba, diagonal centro-izquierda) -->
+                <line x1="380" y1="350" x2="300" y2="170" stroke="#1f3a4a" stroke-width="3"/>
+                <rect x="240" y="155" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="300" y="177" text-anchor="middle" class="cat-label" font-size="13">Materias primas</text>
+
+                <!-- Causas -->
+                <line x1="365" y1="290" x2="350" y2="290" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="270" y="275" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mat-1"/>
+                <text x="315" y="295" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Merma verduras</text>
+
+                <line x1="355" y1="240" x2="340" y2="240" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="260" y="225" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mat-2"/>
+                <text x="305" y="245" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Aumento pollo</text>
+
+                <line x1="345" y1="190" x2="330" y2="190" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="250" y="175" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mat-3"/>
+                <text x="295" y="195" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Compras urgentes</text>
+
+                <!-- Causa adicional (dif. inventario) con línea más corta -->
+                <line x1="375" y1="330" x2="360" y2="330" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="280" y="315" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="mat-4"/>
+                <text x="325" y="335" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Dif. inventario</text>
+
+
+                <!-- 3. MÉTODOS DE TRABAJO (arriba, diagonal derecha) -->
+                <line x1="560" y1="350" x2="480" y2="170" stroke="#1f3a4a" stroke-width="3"/>
+                <rect x="420" y="155" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="480" y="177" text-anchor="middle" class="cat-label" font-size="13">Métodos de trabajo</text>
+
+                <!-- Causas -->
+                <line x1="545" y1="290" x2="530" y2="290" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="450" y="275" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="met-1"/>
+                <text x="495" y="295" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Falta estandariz.</text>
+
+                <line x1="535" y1="240" x2="520" y2="240" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="440" y="225" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="met-2"/>
+                <text x="485" y="245" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Sin control porc.</text>
+
+                <line x1="525" y1="190" x2="510" y2="190" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="430" y="175" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="met-3"/>
+                <text x="475" y="195" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Procesos inefic.</text>
+
+
+                <!-- 4. MAQUINARIA Y EQUIPOS (abajo, diagonal izquierda) -->
+                <line x1="200" y1="350" x2="120" y2="530" stroke="#1f3a4a" stroke-width="3"/>
+                <rect x="60" y="530" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="120" y="552" text-anchor="middle" class="cat-label" font-size="13">Maquinaria y equipos</text>
+
+                <!-- Causas -->
+                <line x1="185" y1="410" x2="170" y2="410" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="90" y="395" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="maq-1"/>
+                <text x="135" y="415" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Equipos obsoletos</text>
+
+                <line x1="175" y1="460" x2="160" y2="460" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="80" y="445" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="maq-2"/>
+                <text x="125" y="465" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Mant. inadecuado</text>
+
+                <line x1="165" y1="510" x2="150" y2="510" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="70" y="495" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="maq-3"/>
+                <text x="115" y="515" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Falta medición</text>
+
+
+                <!-- 5. MEDICIÓN Y CONTROL (abajo, diagonal centro-izquierda) -->
+                <line x1="380" y1="350" x2="300" y2="530" stroke="#1f3a4a" stroke-width="3"/>
+                <rect x="240" y="530" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="300" y="552" text-anchor="middle" class="cat-label" font-size="13">Medición y control</text>
+
+                <!-- Causas -->
+                <line x1="365" y1="410" x2="350" y2="410" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="270" y="395" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="med-1"/>
+                <text x="315" y="415" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">No mide merma</text>
+
+                <line x1="355" y1="460" x2="340" y2="460" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="260" y="445" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="med-2"/>
+                <text x="305" y="465" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Sin control costos</text>
+
+                <line x1="345" y1="510" x2="330" y2="510" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="250" y="495" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="med-3"/>
+                <text x="295" y="515" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Falta indicadores</text>
+
+                <line x1="375" y1="370" x2="360" y2="370" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="280" y="355" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="med-4"/>
+                <text x="325" y="375" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Inventario mal gest.</text>
+
+
+                <!-- 6. MEDIO AMBIENTE OPERACIONAL (abajo, diagonal derecha) -->
+                <line x1="560" y1="350" x2="480" y2="530" stroke="#1f3a4a" stroke-width="3"/>
+                <rect x="420" y="530" width="120" height="34" rx="8" fill="url(#gradCat)" filter="url(#shadow1)"/>
+                <text x="480" y="552" text-anchor="middle" class="cat-label" font-size="13">Medio ambiente oper.</text>
+
+                <!-- Causas -->
+                <line x1="545" y1="410" x2="530" y2="410" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="450" y="395" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="amb-1"/>
+                <text x="495" y="415" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Crec. no planif.</text>
+
+                <line x1="535" y1="460" x2="520" y2="460" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="440" y="445" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="amb-2"/>
+                <text x="485" y="465" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Demanda variable</text>
+
+                <line x1="525" y1="510" x2="510" y2="510" stroke="#1f3a4a" stroke-width="2"/>
+                <rect x="430" y="495" width="90" height="30" rx="8" fill="#f0f5fa" stroke="#2a7f9e" stroke-width="2" class="cause-rect" data-id="amb-3"/>
+                <text x="475" y="515" text-anchor="middle" class="cause-text" font-size="10" fill="#1a4052">Espacio limitado</text>
+
+                <!-- Pie de diagrama -->
+                <text x="80" y="630" font-size="11" fill="#6a8a9a" font-weight="400">Haz clic en cualquier causa para ver detalles.</text>
+            </svg>
+        </div>
+    </div>
+
+    <!-- POPUP (OVERLAY) -->
+    <div class="popup-overlay" id="popupOverlay">
+        <div class="popup-card" id="popupCard">
+            <button class="popup-close" id="popupCloseBtn" aria-label="Cerrar popup">✕</button>
+            <div class="popup-title" id="popupTitle">Título</div>
+            <div class="popup-category" id="popupCategory">Categoría</div>
+
+            <div class="popup-section">
+                <strong>📋 Descripción</strong>
+                <p id="popupDesc">Descripción de la causa.</p>
+            </div>
+            <div class="popup-divider"></div>
+            <div class="popup-section">
+                <strong>📌 Evidencia del caso</strong>
+                <p id="popupEvidencia">Evidencia.</p>
+            </div>
+            <div class="popup-divider"></div>
+            <div class="popup-section">
+                <strong>⚡ Impacto operacional</strong>
+                <p id="popupImpacto">Impacto.</p>
+            </div>
+            <div class="popup-divider"></div>
+            <div class="popup-action">
+                <strong>💡 Acción de mejora recomendada</strong>
+                <p id="popupAccion">Acción.</p>
+            </div>
+
+            <button class="btn-close-popup" id="popupBtnClose">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  DATOS DE LAS CAUSAS (exactamente igual que antes)
+        // ============================================================
+        const data = {
+            'mano-1': {
+                titulo: 'Horas extras excesivas',
+                categoria: 'Mano de obra',
+                descripcion: 'Las horas extras han aumentado un 28% respecto al trimestre anterior, lo que indica una carga laboral desbalanceada o falta de personal en los turnos pico.',
+                evidencia: 'El caso reporta que las horas extras pasaron de un nivel base a un incremento del 28% en el último trimestre, representando $1.150.000 en el mes.',
+                impacto: 'Aumenta el costo laboral y genera fatiga en el personal, lo que puede reducir la calidad del servicio, incrementar errores y afectar la productividad general.',
+                accion: 'Revisar la planificación de turnos, evaluar la necesidad de contratar personal adicional y establecer un sistema de rotación que minimice las horas extra.'
+            },
+            'mano-2': {
+                titulo: 'Personal insuficiente',
+                categoria: 'Mano de obra',
+                descripcion: 'La plantilla actual no parece suficiente para cubrir la demanda, especialmente en horas punta, lo que deriva en sobrecarga y horas extras.',
+                evidencia: 'El aumento de ventas (de $65M a $82M) no fue acompañado por un incremento proporcional del personal, generando estrés operativo.',
+                impacto: 'Afecta la velocidad de atención, la calidad de los platos y la satisfacción del cliente. También incrementa la rotación y el ausentismo.',
+                accion: 'Realizar un estudio de cargas de trabajo y contratar personal adicional en los puestos críticos, priorizando cocineros y garzones.'
+            },
+            'mano-3': {
+                titulo: 'Falta de capacitación',
+                categoria: 'Mano de obra',
+                descripcion: 'El personal no recibe formación continua en técnicas de cocina, control de porciones, manejo de inventarios y atención al cliente.',
+                evidencia: 'Las fichas técnicas existen, pero no se menciona un programa de capacitación. Las diferencias de inventario (4%) y mermas (12%) sugieren falta de entrenamiento.',
+                impacto: 'Se generan mermas innecesarias, errores en la preparación, inconsistencia en la calidad y desperdicio de materias primas.',
+                accion: 'Implementar un plan de capacitación mensual enfocado en recetas, porciones, manipulación de alimentos y control de inventarios.'
+            },
+            'mat-1': {
+                titulo: 'Merma alta en verduras (12%)',
+                categoria: 'Materias primas',
+                descripcion: 'La merma promedio de verduras es del 12%, un porcentaje elevado que indica pérdidas significativas en la cadena de frío, manipulación o almacenamiento.',
+                evidencia: 'El caso señala explícitamente: "Se estima una merma promedio de verduras del 12%".',
+                impacto: 'Aumenta el costo de los platos, reduce el margen bruto y obliga a compras urgentes para cubrir la producción, generando costos adicionales.',
+                accion: 'Optimizar la cadena de frío, mejorar la rotación de inventarios, capacitar al personal en manipulación y almacenamiento, y revisar proveedores.'
+            },
+            'mat-2': {
+                titulo: 'Aumento del precio del pollo (15%)',
+                categoria: 'Materias primas',
+                descripcion: 'El precio de la pechuga de pollo aumentará un 15% el próximo mes, impactando directamente el costo del plato estrella "Pollo Grill".',
+                evidencia: 'El caso indica: "El precio de la pechuga de pollo aumentará un 15% el próximo mes".',
+                impacto: 'Reduce el margen de ganancia del Pollo Grill (2.300 unidades/mes) y puede generar presión sobre el precio final o la calidad del plato.',
+                accion: 'Negociar con proveedores, buscar alternativas de proteína, ajustar el precio de venta o reformular la receta para mantener el margen.'
+            },
+            'mat-3': {
+                titulo: 'Compras urgentes (8%)',
+                categoria: 'Materias primas',
+                descripcion: 'El 8% de las compras mensuales corresponden a pedidos urgentes, lo que evidencia una planificación deficiente y falta de stocks de seguridad.',
+                evidencia: 'Se detectaron compras urgentes equivalentes al 8% de las compras mensuales ($41.000.000 * 8% = $3.280.000).',
+                impacto: 'Genera sobrecostos por fletes, precios más altos y desorganización en la recepción y almacenamiento. Afecta la liquidez y la programación de la producción.',
+                accion: 'Mejorar el sistema de pronóstico de ventas, establecer niveles de inventario mínimo y máximo, y calendarizar pedidos con anticipación.'
+            },
+            'mat-4': {
+                titulo: 'Diferencias de inventario (4%)',
+                categoria: 'Materias primas',
+                descripcion: 'Existen diferencias mensuales del 4% entre el inventario teórico y el real, indicando problemas de control, robos, mermas no registradas o errores en el registro.',
+                evidencia: 'El caso menciona: "Existen diferencias de inventario cercanas al 4% mensual".',
+                impacto: 'Distorsiona el costo real de los platos, genera pérdidas no contabilizadas y dificulta la toma de decisiones sobre compras y precios.',
+                accion: 'Implementar un sistema de inventario permanente, realizar conteos cíclicos, capacitar al personal en registro y control, y auditar los procesos.'
+            },
+            'met-1': {
+                titulo: 'Falta de estandarización de recetas',
+                categoria: 'Métodos de trabajo',
+                descripcion: 'Aunque existen fichas técnicas, no se evidencia un cumplimiento riguroso de las mismas, lo que provoca variabilidad en la calidad y el costo.',
+                evidencia: 'Las fichas técnicas están disponibles, pero las mermas y diferencias de inventario sugieren que no se utilizan como base para la producción diaria.',
+                impacto: 'Inconsistencia en el producto final, desperdicio de insumos, dificultad para calcular costos reales y pérdida de la identidad de los platos.',
+                accion: 'Capacitar al personal en el uso de fichas técnicas, realizar auditorías de cocina y establecer un sistema de control de calidad por lote.'
+            },
+            'met-2': {
+                titulo: 'Ausencia de control de porciones',
+                categoria: 'Métodos de trabajo',
+                descripcion: 'No se verifica que las porciones servidas coincidan con las especificadas en las fichas técnicas, generando sobrecostos o insatisfacción del cliente.',
+                evidencia: 'No hay mención de un control de porciones en el caso; las mermas y diferencias de inventario apuntan a esta debilidad.',
+                impacto: 'Afecta el margen bruto, la percepción de calidad y la consistencia del servicio. Puede derivar en quejas o pérdida de clientes.',
+                accion: 'Implementar pesaje y medición sistemática de porciones, utilizar utensilios estandarizados y realizar controles aleatorios durante el servicio.'
+            },
+            'met-3': {
+                titulo: 'Procesos de preparación ineficientes',
+                categoria: 'Métodos de trabajo',
+                descripcion: 'Los flujos de trabajo en cocina no están optimizados, lo que genera tiempos muertos, esperas y uso ineficiente de los recursos.',
+                evidencia: 'El aumento de horas extras y la presión por el crecimiento de ventas (10% proyectado) indican cuellos de botella en la producción.',
+                impacto: 'Aumenta el tiempo de preparación, reduce la capacidad productiva, incrementa el estrés del personal y puede afectar la calidad.',
+                accion: 'Realizar un mapeo de procesos, rediseñar la distribución de la cocina, implementar metodologías Lean (5S, Kanban) y mejorar la secuencia de tareas.'
+            },
+            'maq-1': {
+                titulo: 'Equipos obsoletos',
+                categoria: 'Maquinaria y equipos',
+                descripcion: 'Parte del equipamiento de cocina (cocinas, refrigeradores, procesadores) podría estar obsoleto, afectando la eficiencia y la calidad de los alimentos.',
+                evidencia: 'El gasto en mantenciones ($950.000) y la antigüedad del local (5 años) sugieren que los equipos no están en óptimas condiciones.',
+                impacto: 'Mayor tiempo de cocción, fallas frecuentes, mayor consumo energético y riesgo de contaminación o deterioro de los alimentos.',
+                accion: 'Realizar un inventario de equipos, priorizar la reposición de los más críticos, establecer un plan de mantenimiento preventivo y considerar leasing.'
+            },
+            'maq-2': {
+                titulo: 'Mantenimiento inadecuado',
+                categoria: 'Maquinaria y equipos',
+                descripcion: 'El mantenimiento de los equipos no se realiza con la frecuencia o calidad necesaria, lo que provoca averías y paradas no programadas.',
+                evidencia: 'El gasto en mantenciones es significativo ($950.000), pero las horas extras y compras urgentes indican que las fallas son recurrentes.',
+                impacto: 'Interrupciones en la producción, pérdida de materia prima, incremento de costos por reparaciones urgentes y menor vida útil de los equipos.',
+                accion: 'Establecer un plan de mantenimiento preventivo mensual, capacitar al personal en limpieza y cuidado básico, y contratar un servicio técnico especializado.'
+            },
+            'maq-3': {
+                titulo: 'Falta de equipos de medición',
+                categoria: 'Maquinaria y equipos',
+                descripcion: 'No se dispone de balanzas precisas, termómetros o utensilios de medición que garanticen el control de porciones y temperaturas.',
+                evidencia: 'No se menciona la existencia de estos equipos, y las diferencias de inventario y mermas refuerzan la necesidad de medición exacta.',
+                impacto: 'Dificultad para estandarizar recetas, controlar costos, garantizar la inocuidad y mantener la calidad consistente de los platos.',
+                accion: 'Adquirir balanzas digitales, termómetros de cocina y otros instrumentos de medición, y capacitar al personal en su uso diario.'
+            },
+            'med-1': {
+                titulo: 'No se mide la merma real',
+                categoria: 'Medición y control',
+                descripcion: 'No existe un registro sistemático de las mermas por tipo de producto, lo que impide identificar las causas y tomar acciones correctivas.',
+                evidencia: 'El caso solo da una estimación de merma (12%) sin un desglose por producto ni un método de medición formal.',
+                impacto: 'Se pierde visibilidad sobre el desperdicio, no se pueden implementar mejoras específicas y el costo real de los platos está subestimado.',
+                accion: 'Implementar un registro diario de mermas por categoría, analizar las causas raíz y establecer metas de reducción mensuales.'
+            },
+            'med-2': {
+                titulo: 'Sin control de costos por plato',
+                categoria: 'Medición y control',
+                descripcion: 'No se calcula sistemáticamente el costo real de cada plato versus su precio de venta, lo que impide evaluar la rentabilidad individual.',
+                evidencia: 'Aunque existen fichas técnicas con costos unitarios, no se compara con el precio de venta ni se actualiza con los cambios de precios de insumos.',
+                impacto: 'Posibles pérdidas ocultas en platos de bajo margen, dificultad para ajustar precios y falta de información para decisiones estratégicas.',
+                accion: 'Desarrollar una hoja de cálculo de costos por plato, actualizar mensualmente los precios de insumos y revisar la carta periódicamente.'
+            },
+            'med-3': {
+                titulo: 'Falta de indicadores de rendimiento',
+                categoria: 'Medición y control',
+                descripcion: 'El restaurante no cuenta con KPIs claros (rotación de inventario, costo de mano de obra por venta, merma por línea, etc.) para monitorear la eficiencia.',
+                evidencia: 'El caso proporciona datos financieros, pero no se menciona ningún sistema de indicadores de gestión operacional.',
+                impacto: 'No se puede medir el progreso, identificar desviaciones a tiempo ni tomar decisiones basadas en datos objetivos.',
+                accion: 'Definir un cuadro de mando con indicadores clave (merma, rotación de inventario, costo laboral, margen bruto, etc.) y revisarlo semanalmente.'
+            },
+            'med-4': {
+                titulo: 'Inventario mal gestionado',
+                categoria: 'Medición y control',
+                descripcion: 'La gestión de inventarios es deficiente, con diferencias del 4% mensual y compras urgentes, lo que refleja falta de control y planificación.',
+                evidencia: 'Las diferencias de inventario (4%) y las compras urgentes (8%) son evidencia clara de una gestión inadecuada.',
+                impacto: 'Exceso de stock en algunos productos y faltantes en otros, pérdidas por vencimientos, aumento de costos financieros y desorganización.',
+                accion: 'Implementar un sistema de gestión de inventarios (software o planilla), establecer niveles de reposición y realizar auditorías semanales.'
+            },
+            'amb-1': {
+                titulo: 'Crecimiento no planificado (10%)',
+                categoria: 'Medio ambiente operacional',
+                descripcion: 'La gerencia proyecta un crecimiento de ventas del 10% para el próximo trimestre, pero no se han tomado medidas para absorber ese incremento.',
+                evidencia: 'El caso señala: "La gerencia proyecta un crecimiento de ventas del 10% para el próximo trimestre".',
+                impacto: 'Si no se prepara la producción, personal y abastecimiento, el crecimiento puede traducirse en colapsos, mermas mayores y pérdida de calidad.',
+                accion: 'Elaborar un plan de expansión gradual, ajustar la capacidad instalada, contratar personal temporal y fortalecer la cadena de suministro.'
+            },
+            'amb-2': {
+                titulo: 'Demanda variable',
+                categoria: 'Medio ambiente operacional',
+                descripcion: 'La demanda fluctúa entre líneas de negocio (almuerzos, ensaladas, sándwiches, jugos) y a lo largo del día, generando picos de trabajo.',
+                evidencia: 'Los volúmenes de venta varían: 1.250 ensaladas, 2.300 pollos, 2.800 jugos, lo que indica una demanda heterogénea.',
+                impacto: 'Dificulta la programación de personal y compras, genera subutilización o sobrecarga, y afecta la eficiencia operativa.',
+                accion: 'Segmentar la producción por franjas horarias, utilizar menús del día para equilibrar la demanda, y flexibilizar horarios del personal.'
+            },
+            'amb-3': {
+                titulo: 'Espacio limitado en cocina',
+                categoria: 'Medio ambiente operacional',
+                descripcion: 'El espacio físico de la cocina puede ser insuficiente para el volumen actual y futuro de producción, provocando cuellos de botella.',
+                evidencia: 'El restaurante opera hace 5 años y ha crecido sin ampliaciones; las horas extras y compras urgentes pueden estar relacionadas con falta de espacio.',
+                impacto: 'Limita la capacidad de producción, aumenta los tiempos de preparación, genera estrés y riesgos de accidentes laborales.',
+                accion: 'Reorganizar la distribución de la cocina, optimizar el flujo de trabajo, y evaluar la posibilidad de ampliar el espacio o externalizar parte de la producción.'
+            }
+        };
+
+        // ============================================================
+        //  LÓGICA DEL POPUP (sin cambios)
+        // ============================================================
+        const overlay = document.getElementById('popupOverlay');
+        const popupTitle = document.getElementById('popupTitle');
+        const popupCategory = document.getElementById('popupCategory');
+        const popupDesc = document.getElementById('popupDesc');
+        const popupEvidencia = document.getElementById('popupEvidencia');
+        const popupImpacto = document.getElementById('popupImpacto');
+        const popupAccion = document.getElementById('popupAccion');
+
+        function openPopup(id) {
+            const item = data[id];
+            if (!item) return;
+
+            popupTitle.textContent = item.titulo;
+            popupCategory.textContent = '🏷️ ' + item.categoria;
+            popupDesc.textContent = item.descripcion;
+            popupEvidencia.textContent = item.evidencia;
+            popupImpacto.textContent = item.impacto;
+            popupAccion.textContent = item.accion;
+
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePopup() {
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('popupCloseBtn').addEventListener('click', closePopup);
+        document.getElementById('popupBtnClose').addEventListener('click', closePopup);
+
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) {
+                closePopup();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && overlay.classList.contains('active')) {
+                closePopup();
+            }
+        });
+
+        // Asignar eventos a todos los rectángulos con clase .cause-rect
+        document.querySelectorAll('.cause-rect').forEach(function(rect) {
+            rect.addEventListener('click', function() {
+                const id = this.getAttribute('data-id');
+                if (id && data[id]) {
+                    openPopup(id);
+                }
+            });
+        });
+
+        console.log('✅ Diagrama de Ishikawa (espina de pescado) cargado.');
+    </script>
+
+</body>
+</html>
